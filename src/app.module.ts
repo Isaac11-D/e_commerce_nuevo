@@ -14,7 +14,7 @@ import { UsersModule } from './users/users.module';
       password: 'dmidecimo25',
       database: 'e_commerceDB',
       entities: [__dirname + '/**/*.entity{,ts,.js}'],
-      synchronize: true,
+      synchronize: false,
     }),
     UsersModule,
 
