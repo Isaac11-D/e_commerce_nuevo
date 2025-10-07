@@ -21,4 +21,5 @@ export class RegisterAuthDto {
     @IsNumberString({}, { message: 'El teléfono debe contener solo números' })
     @IsNotEmpty({ message: 'El teléfono no puede estar vacío' })
     phone: string;
+    rolesIds: any;
 }

@@ -2,18 +2,22 @@ import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { register } from 'module';
 import { User } from 'src/users/user.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { RegisterAuthDto } from './dto/register-auth.dto';
 import { LoginAuthDto } from './dto/login-auth.dto';
 import { compare } from 'bcrypt';
 //import { jwtConstants } from './jwt.constants';
 import { JwtService } from '@nestjs/jwt';
+import { Rol } from 'src/roles/rol.entity';
 
 @Injectable()
 export class AuthService {
 
-    constructor(@InjectRepository(User) private usersRepository: Repository<User>,
-     private jwtService:JwtService)
+    constructor(@InjectRepository(User) private usersRepository: Repository<User> ,  
+      @InjectRepository(Rol) private  rolesRepository: Repository<Rol>,
+
+     private jwtService:JwtService
+    )
      { }
 
     async register(user: RegisterAuthDto) {
@@ -31,6 +35,30 @@ export class AuthService {
             return new HttpException('El teléfono ya existe', HttpStatus.CONFLICT);
         }
         const newUser = this.usersRepository.create(user);
+
+        //Asignar roles
+        const rolesIds = user.rolesIds;
+        const roles = await this.rolesRepository.findBy({ id: In(rolesIds) });
+        newUser.roles = roles;
+
+
+        // Aquí guardamos toda la información del usuario
+        const userSaved = await this.usersRepository.save(newUser);
+        const payload = { id: userSaved.id, name: userSaved.name };
+        const token = this.jwtService.sign(payload);
+
+        const data = {
+            user: userSaved,
+            token: 'Bearer ' + token
+        }
+
+        // En el contexto de JWT (y autenticación en general),
+        // La palabra Bearer es un esquema de autorización definido en el estándar HTTP.
+
+        // delete data.user.password;
+        delete (data.user as any).password;
+
+
         return this.usersRepository.save(newUser);
 
     }
@@ -40,7 +68,7 @@ export class AuthService {
     async login(loginData: LoginAuthDto) {
 //si el email fué encontrado regresame el usuario
         const { email, password } = loginData;
-        const userFound = await this.usersRepository.findOneBy({ email: email })
+        const userFound = await this.usersRepository.findOne({where:{ email: email}, relations:['roles'] })
         if (!userFound) {
             return new HttpException('El email no existe', HttpStatus.NOT_FOUND);//404 no encontrado
         }
@@ -52,15 +80,15 @@ export class AuthService {
             // 403 FORBIDDEN o Prohibido o Acceso denegados , no tiene permisos para acceder a cierta información
         }
 
+        const rolesIds=userFound.roles.map(rol=>rol.id)
+
         const payload={id:userFound.id,name:userFound.name}
         const token=this.jwtService.sign(payload);
         const data={
             user:userFound,
             token: token
         }
-
         return data;
 
     }
-
 }

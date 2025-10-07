@@ -1,5 +1,6 @@
-import { BeforeInsert, Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import { BeforeInsert, Column, Entity, JoinTable, ManyToMany, PrimaryGeneratedColumn } from "typeorm";
 import { hash } from "bcrypt";
+import { Rol } from "src/roles/rol.entity";
 
 // Esta clase representa la tabla "users" en la base de datos
 @Entity({ name: 'users' }) // especifica el nombre de la tabla
@@ -36,11 +37,25 @@ export class User {
 @Column({  type: 'datetime', default: () => 'CURRENT_TIMESTAMP'})
 updated_at: Date;
 
+@JoinTable(
+  {name: 'user_has_roles',
+    joinColumn:{
+      name:'id_user'
+    },
+    inverseJoinColumn:{
+      name: 'id_rol'
+    }
+  }
+)
+
+@ManyToMany(()=>Rol,(rol)=>rol.users)
+roles:Rol[]
+
 
   // Antes de insertar un usuario, hashea la contraseña
   @BeforeInsert()
   async hashPassword() {
     this.password = await hash(this.password, Number(process.env.HASH_SALT));
   }
+  
 }
-

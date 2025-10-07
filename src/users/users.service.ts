@@ -16,4 +16,13 @@ create(user: CreateUserDto) {
     const newUser = this.usersRepository.create(user);
     return  this.usersRepository.save(newUser);
   }
+
+findAll() {
+  return this.usersRepository.find();
+}
+
+findAll_id(id: number) {
+  return this.usersRepository.findOneBy({id});
+}
+
 }
